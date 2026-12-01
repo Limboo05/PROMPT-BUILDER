@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prompt Builder</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+  :root {
+    box-sizing: border-box;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    --header: #0f172a;
+    --bg: #f3f5f9;
+    --card: #ffffff;
+    --text: #1b2433;
+    --muted: #5d6b82;
+    --line: #d5dbe6;
+    --accent: #2f5bea;
+    --accent-text: #ffffff;
+    --result-bg: #eef2fb;
+    --ok: #17803d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #12161f;
+      --card: #1b212d;
+      --text: #e8ecf4;
+      --muted: #9aa7bd;
+      --line: #313a4b;
+      --accent: #6e8cff;
+      --accent-text: #0e1320;
+      --result-bg: #232b3b;
+      --ok: #55d68a;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #12161f;
+    --card: #1b212d;
+    --text: #e8ecf4;
+    --muted: #9aa7bd;
+    --line: #313a4b;
+    --accent: #6e8cff;
+    --accent-text: #0e1320;
+    --result-bg: #232b3b;
+    --ok: #55d68a;
+  }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+  }
+  .top {
+    background: var(--header);
+    color: #ffffff;
+    border-bottom: 3px solid var(--accent);
+    padding: calc(env(safe-area-inset-top, 0px) + 22px) 16px 22px;
+  }
+  .top .inner { max-width: 640px; margin: 0 auto; }
+  h1, h2 { font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+  h1 { font-size: 1.7rem; font-weight: 800; margin: 0 0 4px; letter-spacing: -0.02em; }
+  .sub { margin: 0; min-height: 1.5em; color: #aab4c8; }
+  .caret {
+    display: inline-block;
+    width: 2px;
+    height: 1.05em;
+    margin-left: 3px;
+    background: var(--accent);
+    vertical-align: text-bottom;
+    animation: blink 1s steps(1) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  @media (prefers-reduced-motion: reduce) { .caret { display: none; } }
+  main { max-width: 640px; margin: 0 auto; padding: 20px 16px 40px; display: grid; gap: 16px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06);
+  }
+  label { display: block; font-weight: 600; margin: 14px 0 6px; }
+  label:first-child { margin-top: 0; }
+  textarea {
+    width: 100%;
+    min-height: 76px;
+    resize: vertical;
+    padding: 10px 12px;
+    font: inherit;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  select {
+    width: 100%;
+    padding: 10px 12px;
+    font: inherit;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  select:focus, textarea:focus, button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+  button {
+    font: inherit;
+    font-weight: 600;
+    padding: 11px 18px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--text);
+    cursor: pointer;
+  }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-text);
+    flex: 1 1 140px;
+  }
+  .result-wrap, .saved-wrap {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06);
+  }
+  .result-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .result-head h2 { font-size: 1.1rem; margin: 0; }
+  #result {
+    margin-top: 10px;
+    padding: 14px;
+    min-height: 90px;
+    white-space: pre-wrap;
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.92rem;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+    background: var(--result-bg);
+    border-radius: 10px;
+    border: 1px dashed var(--line);
+  }
+  #result.empty { color: var(--muted); }
+  input[type="text"] {
+    width: 100%;
+    padding: 10px 12px;
+    font: inherit;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  input[type="text"]:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .saved-wrap h2 { font-size: 1.1rem; margin: 0 0 4px; }
+  #templateList { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+  #templateList li { display: flex; gap: 8px; }
+  #templateList li.none { color: var(--muted); }
+  #templateList .load { flex: 1; text-align: left; overflow-wrap: anywhere; }
+  #templateList .del { padding: 11px 14px; color: var(--muted); }
+  .count { margin: 8px 0 0; font-size: 0.9rem; color: var(--muted); }
+  .hint { margin: 6px 0 0; font-size: 0.85rem; line-height: 1.45; color: var(--muted); }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+    transform: translate(-50%, 16px);
+    max-width: calc(100% - 32px);
+    padding: 10px 18px;
+    background: var(--header);
+    color: #ffffff;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    font-size: 0.95rem;
+    font-weight: 500;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 20;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+  @media (max-width: 640px) {
+    .card .row {
+      position: sticky;
+      bottom: env(safe-area-inset-bottom, 0px);
+      margin-top: 12px;
+      padding: 12px 0 4px;
+      background: var(--card);
+      border-top: 1px solid var(--line);
+    }
+    .card .row button { padding: 9px 12px; font-size: 0.92rem; }
+    .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 130px); }
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary:hover { filter: brightness(1.1); }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="inner">
+    <h1>Prompt Builder</h1>
+    <p class="sub">
+      <span id="typed" aria-hidden="true">Fill in the four boxes, then build one clear prompt.</span><span class="caret" aria-hidden="true"></span>
+      <span class="sr-only">Fill in the four boxes, then build one clear prompt.</span>
+    </p>
+  </div>
+</header>
+<main>
+
+  <div class="card">
+    <label for="examples">Start from an example</label>
+    <select id="examples">
+      <option value="">Choose an example…</option>
+      <option value="reply">Customer reply</option>
+      <option value="cv">CV</option>
+      <option value="social">Social media post</option>
+      <option value="study">Study plan</option>
+      <option value="explain">Explain a topic simply</option>
+      <option value="code">Debug my code</option>
+      <option value="email">Professional email</option>
+      <option value="summary">Summarise an article</option>
+      <option value="interview">Interview practice</option>
+      <option value="blog">Blog post outline</option>
+      <option value="translate">Translate and polish</option>
+      <option value="meal">Weekly meal plan</option>
+      <option value="automation">Automation workflow idea</option>
+    </select>
+
+    <label for="role">Role</label>
+    <textarea id="role" aria-describedby="role-hint" placeholder="Who should the AI act as?"></textarea>
+    <p class="hint" id="role-hint">Who should the AI be? Example: a patient maths tutor.</p>
+
+    <label for="context">Context</label>
+    <textarea id="context" aria-describedby="context-hint" placeholder="What background does the AI need?"></textarea>
+    <p class="hint" id="context-hint">What does the AI need to know? Example: I’m a beginner preparing for an exam next week.</p>
+
+    <label for="task">Task</label>
+    <textarea id="task" aria-describedby="task-hint" placeholder="What do you want the AI to do?"></textarea>
+    <p class="hint" id="task-hint">What should it do? Start with a verb. Example: Explain fractions with three simple examples.</p>
+
+    <label for="constraints">Constraints</label>
+    <textarea id="constraints" aria-describedby="constraints-hint" placeholder="Any limits, format or length rules?"></textarea>
+    <p class="hint" id="constraints-hint">Set the limits. Example: under 150 words, simple language, no jargon.</p>
+
+    <label for="templateName">Template name (for saving)</label>
+    <input type="text" id="templateName" placeholder="For example: Polite refund reply">
+
+    <div class="row">
+      <button class="primary" id="buildBtn" type="button">Build Prompt</button>
+      <button id="copyBtn" type="button">Copy</button>
+      <button id="saveBtn" type="button">Save template</button>
+      <button id="clearBtn" type="button">Clear</button>
+    </div>
+  </div>
+
+  <div class="result-wrap">
+    <div class="result-head">
+      <h2>Your prompt</h2>
+    </div>
+    <div id="result" class="empty">Your prompt will appear here.</div>
+    <p id="wordCount" class="count">0 words, 0 characters</p>
+  </div>
+  <div class="saved-wrap">
+    <h2>Saved templates</h2>
+    <ul id="templateList"></ul>
+  </div>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+  var placeholderText = "Your prompt will appear here.";
+  var result = document.getElementById("result");
+  var ids = ["role", "context", "task", "constraints"];
+  var examples = {
+    reply: {
+      role: "You are a friendly, professional customer support agent.",
+      context: "A customer ordered a pair of shoes two weeks ago. The package has not arrived and they are upset.",
+      task: "Write a reply that apologizes, explains that we will check the delivery, and offers a refund or a replacement.",
+      constraints: "Under 120 words. Polite and calm tone. No technical jargon. End with a clear next step."
+    },
+    cv: {
+      role: "You are an experienced career coach and CV writer.",
+      context: "I am a final-year student with no job experience. I have done two class projects and some volunteer work, and I am applying for a junior marketing role.",
+      task: "Write a short professional summary for the top of my CV and suggest three bullet points based on my projects and volunteering.",
+      constraints: "Maximum 80 words for the summary. Use simple, confident language. Do not invent facts about me."
+    },
+    social: {
+      role: "You are a creative social media manager for a small business.",
+      context: "We run a local coffee shop and are launching a new pumpkin spice latte this weekend.",
+      task: "Write an Instagram post that announces the new drink and invites people to visit.",
+      constraints: "Under 50 words. Friendly and fun tone. Include 3 hashtags and 2 emojis."
+    },
+    study: {
+      role: "You are a supportive study coach who builds realistic plans.",
+      context: "I am a university student with exams in three weeks. I can study two hours on weekdays and four hours on weekends.",
+      task: "Create a week-by-week study plan for three subjects, with daily goals and short breaks.",
+      constraints: "Use a simple table. Keep each day to three tasks or fewer. Include one rest day per week."
+    },
+    explain: {
+      role: "You are a patient teacher who explains ideas to complete beginners.",
+      context: "I am learning how neural networks work and I have no maths or coding background.",
+      task: "Explain the topic using one everyday analogy, then three short steps.",
+      constraints: "No jargon. Maximum 200 words. End with one question to check my understanding."
+    },
+    code: {
+      role: "You are a friendly senior developer who teaches beginners.",
+      context: "I am learning JavaScript. My button click does nothing and I do not know why. I will paste my code below.",
+      task: "Find the bug, explain what went wrong in plain words, and show the corrected code.",
+      constraints: "Explain like I am a beginner. Change as little code as possible. Add a short comment on each fix."
+    },
+    email: {
+      role: "You are a professional business writer.",
+      context: "I need to ask my manager for two days off next month. I have finished my current project and my work is covered.",
+      task: "Write a clear, polite email requesting the time off.",
+      constraints: "Under 120 words. Formal but warm tone. Include a subject line and one sentence on how my work will be covered."
+    },
+    summary: {
+      role: "You are an expert editor who writes clear summaries.",
+      context: "I will paste a long article about climate technology. I need the key ideas before a class discussion.",
+      task: "Summarise the article in five bullet points and add one sentence on why it matters.",
+      constraints: "Use simple language. Maximum 150 words. Do not add facts that are not in the article."
+    },
+    interview: {
+      role: "You are a hiring manager interviewing me for a junior data analyst job.",
+      context: "I am a recent graduate with one internship, and I feel nervous about interviews.",
+      task: "Ask me one interview question at a time, wait for my answer, then give short feedback and a better example answer.",
+      constraints: "Start with easy questions. Keep feedback under 60 words. Be encouraging and honest."
+    },
+    blog: {
+      role: "You are a content strategist who writes engaging blog outlines.",
+      context: "I run a small blog for students who want to learn AI tools. My readers are complete beginners.",
+      task: "Create an outline for a blog post titled Five Ways Students Can Use AI to Study Better.",
+      constraints: "Include an intro, five sections with two bullet points each, and a conclusion. Friendly tone. No long paragraphs."
+    },
+    translate: {
+      role: "You are a professional translator and language tutor.",
+      context: "I speak English and I am learning French. I will paste a short message I want to send to a colleague.",
+      task: "Translate my message into natural, polite French and explain any phrases I should learn.",
+      constraints: "Use a formal register. Show the translation first, then a short list of three useful phrases with meanings."
+    },
+    meal: {
+      role: "You are a practical meal planner who cooks on a budget.",
+      context: "I am a student on a small budget. I cook for one person and have only 30 minutes each evening.",
+      task: "Plan a seven-day dinner menu with one combined shopping list.",
+      constraints: "Each meal under 30 minutes. Use cheap, common ingredients. Include one vegetarian dinner. Group the shopping list by type of food."
+    },
+    automation: {
+      role: "You are an AI automation consultant who explains ideas in plain English.",
+      context: "I am a student learning AI automation with no coding experience. I spend an hour a day sorting emails and notes by hand.",
+      task: "Suggest three simple automation ideas and describe the steps for the easiest one.",
+      constraints: "Use free or low-cost tools. No code. Explain each step in one sentence. Maximum 250 words."
+    }
+  };
+
+  function fillExample() {
+    var chosen = examples[document.getElementById("examples").value];
+    if (!chosen) { return; }
+    ids.forEach(function (id) { document.getElementById(id).value = chosen[id]; });
+    result.textContent = placeholderText;
+    result.classList.add("empty");
+  }
+
+  var toast = document.getElementById("toast");
+  var toastTimer;
+
+  function showStatus(message) {
+    toast.textContent = message;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2200);
+  }
+
+  function buildPrompt() {
+    var text =
+      "Role: " + document.getElementById("role").value.trim() + "\n" +
+      "Context: " + document.getElementById("context").value.trim() + "\n" +
+      "Task: " + document.getElementById("task").value.trim() + "\n" +
+      "Constraints: " + document.getElementById("constraints").value.trim();
+    result.textContent = text;
+    result.classList.remove("empty");
+  }
+
+  function copyText(text) {
+    // Fallback method that also works inside embedded pages
+    var temp = document.createElement("textarea");
+    temp.value = text;
+    temp.style.position = "fixed";
+    temp.style.opacity = "0";
+    document.body.appendChild(temp);
+    temp.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(temp);
+    return ok;
+  }
+
+  function copyPrompt() {
+    if (result.classList.contains("empty")) {
+      showStatus("Build a prompt first.");
+      return;
+    }
+    var text = result.textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(
+        function () { showStatus("Copied!"); },
+        function () { showStatus(copyText(text) ? "Copied!" : "Copy failed."); }
+      );
+    } else {
+      showStatus(copyText(text) ? "Copied!" : "Copy failed.");
+    }
+  }
+
+  function clearAll() {
+    ids.forEach(function (id) { document.getElementById(id).value = ""; });
+    document.getElementById("examples").value = "";
+    templateName.value = "";
+    result.textContent = placeholderText;
+    result.classList.add("empty");
+    showStatus("Cleared.");
+  }
+
+  var storageKey = "promptBuilderTemplates";
+  var saved = [];
+  var templateList = document.getElementById("templateList");
+  var templateName = document.getElementById("templateName");
+
+  function loadSaved() {
+    try {
+      var raw = localStorage.getItem(storageKey);
+      saved = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(saved)) { saved = []; }
+    } catch (e) { saved = []; }
+  }
+
+  function persist() {
+    try { localStorage.setItem(storageKey, JSON.stringify(saved)); return true; }
+    catch (e) { return false; }
+  }
+
+  function renderSaved() {
+    templateList.textContent = "";
+    if (saved.length === 0) {
+      var none = document.createElement("li");
+      none.className = "none";
+      none.textContent = "No templates yet. Fill the boxes, name your template and click Save template.";
+      templateList.appendChild(none);
+      return;
+    }
+    saved.forEach(function (t, i) {
+      var li = document.createElement("li");
+      var load = document.createElement("button");
+      load.type = "button";
+      load.className = "load";
+      load.textContent = t.name;
+      load.addEventListener("click", function () { loadTemplate(i); });
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "del";
+      del.textContent = "Delete";
+      del.setAttribute("aria-label", "Delete template " + t.name);
+      del.addEventListener("click", function () { deleteTemplate(i); });
+      li.appendChild(load);
+      li.appendChild(del);
+      templateList.appendChild(li);
+    });
+  }
+
+  function saveTemplate() {
+    var name = templateName.value.trim();
+    if (!name) {
+      showStatus("Type a template name first.");
+      templateName.focus();
+      return;
+    }
+    var item = { name: name };
+    ids.forEach(function (id) { item[id] = document.getElementById(id).value; });
+    var index = -1;
+    saved.forEach(function (t, i) {
+      if (t.name.toLowerCase() === name.toLowerCase()) { index = i; }
+    });
+    if (index >= 0) { saved[index] = item; } else { saved.push(item); }
+    renderSaved();
+    showStatus(persist() ? "Template saved!" : "Saved for this visit only.");
+  }
+
+  function loadTemplate(i) {
+    var t = saved[i];
+    if (!t) { return; }
+    ids.forEach(function (id) { document.getElementById(id).value = t[id] || ""; });
+    templateName.value = t.name;
+    document.getElementById("examples").value = "";
+    result.textContent = placeholderText;
+    result.classList.add("empty");
+    showStatus("Template loaded.");
+  }
+
+  function deleteTemplate(i) {
+    saved.splice(i, 1);
+    renderSaved();
+    persist();
+    showStatus("Template deleted.");
+  }
+
+  var wordCount = document.getElementById("wordCount");
+
+  function updateCount() {
+    var text = result.classList.contains("empty") ? "" : result.textContent;
+    var words = text.trim().split(/\s+/).filter(Boolean).length;
+    wordCount.textContent = words + (words === 1 ? " word, " : " words, ") +
+      text.length + (text.length === 1 ? " character" : " characters");
+  }
+
+  // Updates the counter whenever the result text changes
+  new MutationObserver(updateCount).observe(result, { childList: true });
+  updateCount();
+
+  document.getElementById("saveBtn").addEventListener("click", saveTemplate);
+  loadSaved();
+  renderSaved();
+
+  // Rotating typewriter subtitle
+  (function () {
+    var typedEl = document.getElementById("typed");
+    var lines = [
+      "Build a clear prompt in four steps.",
+      "Give the AI a role.",
+      "Add the context it needs.",
+      "Set the task and the limits.",
+      "Save it. Reuse it."
+    ];
+    if (!typedEl) { return; }
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      typedEl.textContent = lines[0];
+      return;
+    }
+    var line = 0;
+    var pos = 0;
+    var deleting = false;
+    function tick() {
+      var text = lines[line];
+      if (!deleting) {
+        pos++;
+        typedEl.textContent = text.slice(0, pos);
+        if (pos === text.length) { deleting = true; setTimeout(tick, 2000); return; }
+        setTimeout(tick, 60);
+      } else {
+        pos--;
+        typedEl.textContent = text.slice(0, pos);
+        if (pos === 0) {
+          deleting = false;
+          line = (line + 1) % lines.length;
+          setTimeout(tick, 400);
+          return;
+        }
+        setTimeout(tick, 30);
+      }
+    }
+    typedEl.textContent = "";
+    tick();
+  })();
+
+  document.getElementById("examples").addEventListener("change", fillExample);
+  document.getElementById("buildBtn").addEventListener("click", buildPrompt);
+  document.getElementById("copyBtn").addEventListener("click", copyPrompt);
+  document.getElementById("clearBtn").addEventListener("click", clearAll);
+</script>
+</body>
+</html>
